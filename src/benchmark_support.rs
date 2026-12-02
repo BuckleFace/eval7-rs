@@ -100,7 +100,7 @@ impl Default for FreshFormulaIndexer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::Evaluator;
+    use crate::evaluate_7_unchecked;
 
     #[test]
     fn exposed_stages_compose_to_the_production_result() {
@@ -114,10 +114,7 @@ mod tests {
             assert_eq!(key, canonical_key(cards));
             let index = formula_index(key);
             assert!(index < EMBEDDED_TABLE_ENTRIES);
-            assert_eq!(
-                embedded_rank_at(index),
-                Evaluator::new().evaluate_7_unchecked(cards)
-            );
+            assert_eq!(embedded_rank_at(index), evaluate_7_unchecked(cards));
         }
         assert_eq!(
             FreshFormulaIndexer::new().total_count(),

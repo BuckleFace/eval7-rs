@@ -20,43 +20,6 @@ impl fmt::Display for EvaluationError {
 
 impl std::error::Error for EvaluationError {}
 
-/// A stateless seven-card evaluator backed by embedded compact rank tables.
-#[derive(Clone, Copy)]
-pub struct Evaluator {
-    _private: (),
-}
-
-impl Evaluator {
-    /// Creates an evaluator without allocation or runtime table initialization.
-    pub fn new() -> Self {
-        Self { _private: () }
-    }
-
-    /// Evaluates seven cards, rejecting a duplicate with
-    /// [`EvaluationError::DuplicateCard`].
-    pub fn evaluate_7(&self, cards: [Card; 7]) -> Result<HandRank, EvaluationError> {
-        validate_distinct(cards)?;
-        Ok(self.evaluate_7_unchecked(cards))
-    }
-
-    /// Evaluates seven cards without checking that they are distinct.
-    ///
-    /// The caller is responsible for supplying a valid seven-card combination.
-    /// Duplicate cards may produce a meaningless result or panic, but cannot
-    /// cause undefined behavior. This path is intended for performance-sensitive
-    /// callers that have already established card uniqueness.
-    #[inline]
-    pub fn evaluate_7_unchecked(&self, cards: [Card; 7]) -> HandRank {
-        HandState::from_cards(cards).rank()
-    }
-}
-
-impl Default for Evaluator {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 /// Returns the rank of the best five-card hand among seven distinct cards.
 ///
 /// Returns [`EvaluationError::DuplicateCard`] if a card occurs more than once.
@@ -72,8 +35,10 @@ impl Default for Evaluator {
 ///
 /// assert_eq!(rank.category(), HandCategory::StraightFlush);
 /// ```
+#[inline]
 pub fn evaluate_7(cards: [Card; 7]) -> Result<HandRank, EvaluationError> {
-    Evaluator::new().evaluate_7(cards)
+    validate_distinct(cards)?;
+    Ok(evaluate_7_unchecked(cards))
 }
 
 /// Evaluates seven cards without checking that they are distinct.
@@ -95,8 +60,9 @@ pub fn evaluate_7(cards: [Card; 7]) -> Result<HandRank, EvaluationError> {
 ///
 /// assert_eq!(rank.category(), HandCategory::Quads);
 /// ```
+#[inline]
 pub fn evaluate_7_unchecked(cards: [Card; 7]) -> HandRank {
-    Evaluator::new().evaluate_7_unchecked(cards)
+    HandState::from_cards(cards).rank()
 }
 
 #[inline]

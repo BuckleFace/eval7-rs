@@ -38,8 +38,8 @@ with ranks from deuce through ace.
 `evaluate_7` rejects duplicates. `evaluate_7_unchecked` skips that validation
 for callers that already guarantee seven distinct cards. It is safe Rust:
 duplicates may return a meaningless rank or panic, but cannot cause undefined
-behaviour. The corresponding methods on `Evaluator` have the same semantics.
-Evaluators are stateless and cheap to construct, with no first-use initialization.
+behaviour. Both functions use embedded static data, with no first-use
+initialization.
 
 For repeated evaluation against a fixed five-card board:
 

@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use eval7_rs::benchmark_support::cards_are_distinct;
-use eval7_rs::{Card, Evaluator, PreparedBoard};
+use eval7_rs::{Card, PreparedBoard, evaluate_7, evaluate_7_unchecked};
 
 const RANDOM_HAND_COUNT: usize = 4_096;
 
@@ -63,15 +63,14 @@ fn fixed_board_hands() -> Vec<[Card; 7]> {
 }
 
 fn benchmark_repeated_hand(criterion: &mut Criterion) {
-    let evaluator = Evaluator::new();
     let hand = cards(["As", "Ks", "Qs", "Js", "Ts", "2d", "3c"]);
     let mut group = criterion.benchmark_group("repeated_hand");
 
     group.bench_function("public_checked", |bencher| {
-        bencher.iter(|| evaluator.evaluate_7(black_box(hand)).unwrap())
+        bencher.iter(|| evaluate_7(black_box(hand)).unwrap())
     });
     group.bench_function("public_unchecked", |bencher| {
-        bencher.iter(|| evaluator.evaluate_7_unchecked(black_box(hand)))
+        bencher.iter(|| evaluate_7_unchecked(black_box(hand)))
     });
     group.bench_function("duplicate_validation_only", |bencher| {
         bencher.iter(|| cards_are_distinct(black_box(hand)))
@@ -80,7 +79,6 @@ fn benchmark_repeated_hand(criterion: &mut Criterion) {
 }
 
 fn benchmark_distributed_hands(criterion: &mut Criterion) {
-    let evaluator = Evaluator::new();
     let hands = random_hands();
     let mut group = criterion.benchmark_group("random_distributed");
 
@@ -89,7 +87,7 @@ fn benchmark_distributed_hands(criterion: &mut Criterion) {
         bencher.iter(|| {
             let hand = hands[checked_cursor];
             checked_cursor = (checked_cursor + 1) & (RANDOM_HAND_COUNT - 1);
-            evaluator.evaluate_7(black_box(hand)).unwrap()
+            evaluate_7(black_box(hand)).unwrap()
         })
     });
 
@@ -98,14 +96,13 @@ fn benchmark_distributed_hands(criterion: &mut Criterion) {
         bencher.iter(|| {
             let hand = hands[unchecked_cursor];
             unchecked_cursor = (unchecked_cursor + 1) & (RANDOM_HAND_COUNT - 1);
-            evaluator.evaluate_7_unchecked(black_box(hand))
+            evaluate_7_unchecked(black_box(hand))
         })
     });
     group.finish();
 }
 
 fn benchmark_fixed_board(criterion: &mut Criterion) {
-    let evaluator = Evaluator::new();
     let hands = fixed_board_hands();
     let prepared = PreparedBoard::new(hands[0][..5].try_into().unwrap()).unwrap();
     let mut group = criterion.benchmark_group("fixed_board");
@@ -118,7 +115,7 @@ fn benchmark_fixed_board(criterion: &mut Criterion) {
             if checked_cursor == hands.len() {
                 checked_cursor = 0;
             }
-            evaluator.evaluate_7(black_box(hand)).unwrap()
+            evaluate_7(black_box(hand)).unwrap()
         })
     });
 
@@ -130,7 +127,7 @@ fn benchmark_fixed_board(criterion: &mut Criterion) {
             if unchecked_cursor == hands.len() {
                 unchecked_cursor = 0;
             }
-            evaluator.evaluate_7_unchecked(black_box(hand))
+            evaluate_7_unchecked(black_box(hand))
         })
     });
     let mut prepared_cursor = 0usize;
@@ -148,7 +145,6 @@ fn benchmark_fixed_board(criterion: &mut Criterion) {
 }
 
 fn benchmark_sequential_batches(criterion: &mut Criterion) {
-    let evaluator = Evaluator::new();
     let hands = random_hands();
     let mut group = criterion.benchmark_group("sequential_batch");
     group.throughput(Throughput::Elements(hands.len() as u64));
@@ -160,8 +156,8 @@ fn benchmark_sequential_batches(criterion: &mut Criterion) {
             bencher.iter(|| {
                 let mut checksum = 0u64;
                 for &hand in hands {
-                    checksum = checksum
-                        .wrapping_add(evaluator.evaluate_7(black_box(hand)).unwrap().raw() as u64);
+                    checksum =
+                        checksum.wrapping_add(evaluate_7(black_box(hand)).unwrap().raw() as u64);
                 }
                 black_box(checksum)
             })
@@ -174,20 +170,14 @@ fn benchmark_sequential_batches(criterion: &mut Criterion) {
             bencher.iter(|| {
                 let mut checksum = 0u64;
                 for &hand in hands {
-                    checksum = checksum
-                        .wrapping_add(evaluator.evaluate_7_unchecked(black_box(hand)).raw() as u64);
+                    checksum =
+                        checksum.wrapping_add(evaluate_7_unchecked(black_box(hand)).raw() as u64);
                 }
                 black_box(checksum)
             })
         },
     );
     group.finish();
-}
-
-fn benchmark_initialization(criterion: &mut Criterion) {
-    criterion.bench_function("initialization/evaluator_construct", |bencher| {
-        bencher.iter(|| black_box(Evaluator::new()))
-    });
 }
 
 criterion_group! {
@@ -200,7 +190,6 @@ criterion_group! {
         benchmark_repeated_hand,
         benchmark_distributed_hands,
         benchmark_fixed_board,
-        benchmark_sequential_batches,
-        benchmark_initialization
+        benchmark_sequential_batches
 }
 criterion_main!(benches);
