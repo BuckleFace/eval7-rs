@@ -6,7 +6,6 @@ use crate::canonical::{
     canonical_key_7_by_suit_masks, canonical_key_from_sorted_suit_masks, sort_suit_masks,
     suit_masks_7,
 };
-use crate::evaluator::validate_distinct;
 use crate::hybrid::HandState;
 use crate::table::{ENTRY_COUNT, rank_at};
 use crate::{Card, HandRank};
@@ -19,12 +18,6 @@ pub const FORMULA_INDEXER_HEAP_BYTES: usize = 0;
 pub const FORMULA_INDEXER_INLINE_BYTES: usize = size_of::<FreshFormulaIndexer>();
 /// Number of directly addressable rank slots, including unused flush masks.
 pub const EMBEDDED_TABLE_ENTRIES: usize = ENTRY_COUNT;
-
-/// Runs only the production duplicate-card validation step.
-#[inline]
-pub fn cards_are_distinct(cards: [Card; 7]) -> bool {
-    validate_distinct(cards).is_ok()
-}
 
 /// Builds four original 13-bit suit masks for diagnostic compatibility.
 #[inline]
@@ -60,7 +53,7 @@ pub fn formula_index(canonical_key: u64) -> usize {
         let mut mask = (canonical_key >> (13 * suit)) & 0x1fff;
         while mask != 0 {
             let rank = mask.trailing_zeros();
-            state.add(Card::new((13 * suit + rank) as u8).expect("masked card ID is valid"));
+            state.add_id((13 * suit + rank) as u8);
             mask &= mask - 1;
         }
     }
@@ -100,7 +93,7 @@ impl Default for FreshFormulaIndexer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::evaluate_7_unchecked;
+    use crate::evaluate_7;
 
     #[test]
     fn exposed_stages_compose_to_the_production_result() {
@@ -114,7 +107,7 @@ mod tests {
             assert_eq!(key, canonical_key(cards));
             let index = formula_index(key);
             assert!(index < EMBEDDED_TABLE_ENTRIES);
-            assert_eq!(embedded_rank_at(index), evaluate_7_unchecked(cards));
+            assert_eq!(embedded_rank_at(index), evaluate_7(cards));
         }
         assert_eq!(
             FreshFormulaIndexer::new().total_count(),

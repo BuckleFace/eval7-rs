@@ -1,9 +1,11 @@
 //! Packed-card aggregation and flush/non-flush dispatch shared by ordinary and
 //! prepared-board evaluation.
 
+#[cfg(not(debug_assertions))]
+use crate::CardId;
+use crate::HandRank;
 use crate::index::{NON_FLUSH_ENTRIES, non_flush_index};
 use crate::table::rank_at;
-use crate::{Card, HandRank};
 
 const SUIT_BIAS: u64 = 0x3333u64 << 48;
 const FLUSH_BITS: u64 = 0x8888u64 << 48;
@@ -42,24 +44,68 @@ impl HandState {
         }
     }
 
+    #[cfg(debug_assertions)]
     #[inline]
-    pub(crate) fn from_cards(cards: [Card; 7]) -> Self {
+    pub(crate) fn from_ids<const N: usize>(ids: [u8; N]) -> Self {
         let mut state = Self::empty();
-        for card in cards {
-            state.add(card);
+        for id in ids {
+            state.add_id(id);
         }
         state
     }
 
+    #[cfg(not(debug_assertions))]
+    #[inline(always)]
+    pub(crate) fn from_cards_7<C: CardId>(cards: [C; 7]) -> Self {
+        let [a, b, c, d, e, f, g] = cards;
+        let mut state = Self::empty();
+        state.add_card(a);
+        state.add_card(b);
+        state.add_card(c);
+        state.add_card(d);
+        state.add_card(e);
+        state.add_card(f);
+        state.add_card(g);
+        state
+    }
+
+    #[cfg(not(debug_assertions))]
+    #[inline(always)]
+    pub(crate) fn from_cards_5<C: CardId>(cards: [C; 5]) -> Self {
+        let [a, b, c, d, e] = cards;
+        let mut state = Self::empty();
+        state.add_card(a);
+        state.add_card(b);
+        state.add_card(c);
+        state.add_card(d);
+        state.add_card(e);
+        state
+    }
+
+    #[cfg(not(debug_assertions))]
+    #[inline(always)]
+    pub(crate) fn add_cards_2<C: CardId>(&mut self, cards: [C; 2]) {
+        let [a, b] = cards;
+        self.add_card(a);
+        self.add_card(b);
+    }
+
+    #[cfg(not(debug_assertions))]
+    #[inline(always)]
+    fn add_card<C: CardId>(&mut self, card: C) {
+        self.add_id(card.id());
+    }
+
+    #[cfg(debug_assertions)]
     #[inline]
-    pub(crate) fn contains(self, card: Card) -> bool {
-        self.cards & (1u64 << card.id()) != 0
+    pub(crate) fn contains_id(self, id: u8) -> bool {
+        self.cards & (1u64 << id) != 0
     }
 
     #[inline]
-    pub(crate) fn add(&mut self, card: Card) {
-        let [count, mask] = CONTRIBUTIONS[card.id() as usize];
-        // At most seven additions: even duplicate unchecked inputs cannot
+    pub(crate) fn add_id(&mut self, id: u8) {
+        let [count, mask] = CONTRIBUTIONS[id as usize];
+        // At most seven additions: even duplicate inputs cannot
         // carry between three-bit rank digits or biased suit nibbles (max 10).
         self.key += count;
         self.cards |= mask;
@@ -94,9 +140,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn repeated_unchecked_cards_do_not_carry_between_fields() {
+    fn repeated_cards_do_not_carry_between_fields() {
         for id in 0..52 {
-            let state = HandState::from_cards([Card::new(id).unwrap(); 7]);
+            let mut state = HandState::empty();
+            for _ in 0..7 {
+                state.add_id(id);
+            }
             assert_eq!(state.key & RANK_COUNT_MASK, 7 << (3 * (id % 13)));
             assert_eq!((state.key >> (48 + 4 * (id / 13))) & 15, 10);
         }

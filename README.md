@@ -26,7 +26,7 @@ use eval7_rs::{Card, HandCategory, evaluate_7};
 
 let cards = ["As", "Ks", "Qs", "Js", "Ts", "2d", "3c"]
     .map(|text| text.parse::<Card>().unwrap());
-let rank = evaluate_7(cards).unwrap();
+let rank = evaluate_7(cards);
 
 assert_eq!(rank.category(), HandCategory::StraightFlush);
 ```
@@ -35,11 +35,39 @@ Cards can also be constructed from an ID in `0..=51`, or a rank in `2..=14`
 and suit in `0..=3`. IDs are suit-major: clubs, diamonds, hearts, spades,
 with ranks from deuce through ace.
 
-`evaluate_7` rejects duplicates. `evaluate_7_unchecked` skips that validation
-for callers that already guarantee seven distinct cards. It is safe Rust:
-duplicates may return a meaningless rank or panic, but cannot cause undefined
-behaviour. Both functions use embedded static data, with no first-use
-initialization.
+The same function accepts raw IDs or an existing engine's card type:
+
+```rust
+use eval7_rs::{CardId, evaluate_7};
+
+struct EngineCard {
+    canonical_id: u8,
+    _engine_flags: u32,
+}
+
+impl CardId for EngineCard {
+    fn id(&self) -> u8 {
+        self.canonical_id
+    }
+}
+
+let ids = [51_u8, 50, 49, 48, 47, 13, 1];
+let cards = ids.map(|canonical_id| EngineCard {
+    canonical_id,
+    _engine_flags: 0,
+});
+assert_eq!(evaluate_7(ids), evaluate_7(cards));
+```
+
+`CardId` does not require `Copy`, `Clone`, allocation or a particular internal
+layout. Each accessor is called once per supplied card.
+
+The caller must supply seven distinct canonical IDs in `0..=51`. Debug builds
+assert the range and uniqueness contract. Release builds deliberately perform
+no explicit validation; violations may panic or return a meaningless rank, but
+cannot cause undefined behaviour. Normal safe Rust bounds checks remain. An
+in-range ID using a different deck encoding cannot be detected and evaluates
+the wrong card.
 
 For repeated evaluation against a fixed five-card board:
 
@@ -48,16 +76,17 @@ use eval7_rs::{Card, HandCategory, PreparedBoard};
 
 let board = ["Ah", "Kh", "Qh", "2c", "3d"]
     .map(|text| text.parse::<Card>().unwrap());
-let prepared = PreparedBoard::new(board).unwrap();
-let holes = ["Jh", "Th"].map(|text| text.parse::<Card>().unwrap());
-let rank = prepared.evaluate(holes).unwrap();
+let prepared = PreparedBoard::new(board);
+let rank = prepared.evaluate([35_u8, 34_u8]); // Jh, Th
 assert_eq!(rank.category(), HandCategory::StraightFlush);
 ```
 
-Construction validates and aggregates the board once. Each evaluation validates
-the two hole cards, including board overlap, and ranks the best five of all
-seven cards. Neither hole card must be used. The immutable board is reusable,
-including after errors, and performs no heap allocation.
+Construction aggregates the board once and does not retain its card type. Hole
+cards may therefore use a different `CardId` implementation. The board IDs must
+be five distinct canonical IDs; hole IDs must be distinct from each other and
+the board. These conditions follow the same debug-asserted, caller-owned release
+contract as `evaluate_7`. Neither hole card must be used. The immutable board is
+reusable and performs no heap allocation.
 
 ## Rank semantics
 
@@ -93,17 +122,18 @@ code/alignment. All data is static; no heap indexer is initialized. See
 ## Correctness and performance
 
 The ignored exhaustive test compares complete raw ranks with the unchanged
-direct evaluator over all 133,784,560 distinct hands, including checked,
-unchecked and prepared evaluation:
+direct evaluator over all 133,784,560 distinct hands, including ordinary and
+prepared evaluation:
 
 ```text
 cargo test --release exhaustive_all_seven_card_hands -- --ignored --nocapture
 ```
 
 Routine tests also cover all 49,205 count-vector ordinals, every valid flush
-mask in each suit, categories, wheels, duplicate rejection, board partitions,
-suit permutations and 50,000 deterministic hands against both the direct
-evaluator and an independent five-card-subset reference evaluator.
+mask in each suit, categories, wheels, debug-only contract assertions, generic
+input representations, board partitions, suit permutations and 50,000
+deterministic hands against both the direct evaluator and an independent
+five-card-subset reference evaluator.
 
 Run the public API benchmarks with:
 
@@ -111,9 +141,10 @@ Run the public API benchmarks with:
 cargo bench --features bench-internals --bench evaluator
 ```
 
-Compare the same fixtures, compiler settings, CPU placement and machine load.
-Stage or initialization timings are not substitutes for complete evaluation
-latency. Historical V1 measurements do not describe the compact backend.
+The benchmarks compare `Card`, raw `u8`, and a representative transparent
+external wrapper across repeated, random, fixed-board, prepared-board and batch
+workloads. Compare the same fixtures, compiler settings, CPU placement and
+machine load. Historical V1 measurements do not describe the compact backend.
 
 ## Development
 
