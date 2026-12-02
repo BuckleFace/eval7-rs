@@ -1,14 +1,16 @@
 //! Exact seven-card poker hand evaluation using embedded compact rank tables.
 //!
-//! [`evaluate_7`] accepts the library's [`Card`], raw canonical `u8` IDs, or
-//! downstream card types implementing [`CardId`]. [`PreparedBoard`] aggregates
-//! a five-card board once for repeated evaluation with different two-card hands.
+//! [`evaluate_7`] accepts the library's validated [`Card`], raw suit-major `u8`
+//! IDs, or downstream card types implementing [`CardId`]. [`PreparedBoard`]
+//! aggregates a five-card board once for repeated evaluation with different
+//! two-card hands; board and hole cards may use different input types.
 //!
-//! Inputs must use canonical suit-major IDs in `0..=51` and be distinct within
-//! each seven-card combination. These caller-owned preconditions are asserted
-//! in debug builds. Release builds perform no explicit validation; invalid
-//! inputs may panic or return meaningless ranks, but cannot cause undefined
-//! behavior.
+//! Card IDs use `suit * 13 + (rank - 2)`: suits are clubs through spades
+//! in `0..=3`, and ranks are deuce through ace in `2..=14`. Inputs must use IDs
+//! in `0..=51` and be distinct within each seven-card combination. These
+//! caller-owned preconditions are asserted in debug builds. Release builds
+//! perform no explicit validation; invalid inputs may panic or return
+//! meaningless ranks, but cannot cause undefined behavior.
 //!
 //! The evaluator aggregates rank multiplicities and suit masks. Flushes use a
 //! direct suit-mask lookup; other hands use a dense combinatorial rank-count

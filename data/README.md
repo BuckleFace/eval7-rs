@@ -1,8 +1,8 @@
 # Embedded compact rank table
 
-`eval7-compact-v2.bin` is the unchanged compact table recovered from the
-historical evaluator experiment. It replaces the large V1 canonical table;
-the stored `HandRank` encoding and ordering are still v1.
+`eval7-compact-v2.bin` is the embedded lookup table used by the evaluator. It
+contains dense non-flush ranks followed by directly addressed flush ranks. All
+entries use the stable packed encoding and ordering exposed by `HandRank::raw`.
 
 All integer fields are little-endian. The 64-byte header contains:
 

@@ -3,10 +3,14 @@ use crate::{CardId, HandRank};
 
 /// Returns the rank of the best five-card hand among seven distinct cards.
 ///
+/// Card order does not affect the result. Inputs may be [`crate::Card`], raw
+/// suit-major `u8` IDs, or downstream types implementing [`CardId`].
+///
 /// Each [`CardId`] accessor is called exactly once. The returned IDs must be in
 /// `0..=51` and pairwise distinct. Debug builds assert those preconditions;
 /// release builds perform no explicit validation. Invalid input may panic or
-/// return a meaningless rank, but cannot cause undefined behavior.
+/// return a meaningless rank, but cannot cause undefined behavior. An in-range
+/// value using a different deck encoding cannot be detected.
 ///
 /// # Examples
 ///
@@ -20,18 +24,18 @@ use crate::{CardId, HandRank};
 /// assert_eq!(rank.category(), HandCategory::StraightFlush);
 /// ```
 ///
-/// Raw canonical IDs and downstream card types use the same entry point:
+/// Raw suit-major IDs and downstream card types use the same entry point:
 ///
 /// ```
 /// use eval7_rs::{CardId, evaluate_7};
 ///
-/// struct EngineCard { canonical_id: u8, _engine_flags: u32 }
+/// struct EngineCard { card_id: u8, _engine_flags: u32 }
 /// impl CardId for EngineCard {
-///     fn id(&self) -> u8 { self.canonical_id }
+///     fn id(&self) -> u8 { self.card_id }
 /// }
 ///
 /// let ids = [51_u8, 50, 49, 48, 47, 13, 1];
-/// let cards = ids.map(|canonical_id| EngineCard { canonical_id, _engine_flags: 0 });
+/// let cards = ids.map(|card_id| EngineCard { card_id, _engine_flags: 0 });
 /// assert_eq!(evaluate_7(ids), evaluate_7(cards));
 /// ```
 #[inline(always)]

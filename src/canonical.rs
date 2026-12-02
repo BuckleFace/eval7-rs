@@ -1,5 +1,5 @@
-//! Legacy canonical-key diagnostics for the optional benchmark hooks.
-//! These helpers are not part of the compact evaluator's hot path.
+//! Suit-normalized diagnostic keys for the optional benchmark hooks.
+//! These helpers are not part of the evaluator's hot path.
 
 use crate::Card;
 
@@ -46,7 +46,7 @@ pub(crate) fn sort_suit_masks(mut masks: [u16; 4]) -> [u16; 4] {
 /// Packs four masks that are already sorted in ascending order.
 ///
 /// Placing the smallest mask in the most significant lane makes numeric key
-/// order agree with the lexicographic tuple order used by the retired V1 indexer.
+/// order agree with the lexicographic tuple order of the sorted masks.
 #[inline]
 pub(crate) fn canonical_key_from_sorted_suit_masks(masks: [u16; 4]) -> Canonical7Key {
     ((masks[0] as u64) << 39)

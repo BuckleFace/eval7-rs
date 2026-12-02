@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-02
 
 - Remove the stateless `Evaluator` wrapper. Use the existing `evaluate_7` and
   `PreparedBoard` entry points directly.
@@ -13,8 +13,10 @@
 - Remove `EvaluationError`. Migration requires removing `unwrap`/`?` from
   evaluation calls, replacing `evaluate_7_unchecked` with `evaluate_7`, and
   implementing `CardId` when evaluating an existing engine's card type.
-- Preserve the hybrid algorithm, safe Rust implementation and exact v1 packed
+- Preserve the hybrid algorithm, safe Rust implementation and exact packed
   `HandRank` values. `HandRank` now explicitly uses `#[repr(transparent)]`.
+- Refresh the README and Rustdoc for the generic API, caller-owned input
+  contract, suit-major card IDs, prepared boards and measured performance.
 
 ## 0.2.0 — 2026-10-17
 

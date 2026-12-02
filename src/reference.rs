@@ -76,7 +76,7 @@ fn pick5(cards: [Card; 7], idx: [usize; 5]) -> [Card; 5] {
     ]
 }
 
-// Evaluates exactly 5 cards into the canonical packed rank format
+// Evaluates exactly 5 cards into the stable packed rank format
 fn eval_5_rank(cards: [Card; 5]) -> HandRank {
     let analysis = analyze_5(cards);
 
@@ -268,7 +268,7 @@ fn straight_payload(high_rank_idx: usize) -> u16 {
     }
 }
 
-// Encodes five descending ranks into the canonical 5-rank payload
+// Encodes five descending ranks into the category-local 5-rank payload
 fn rank5_payload_from_desc_ranks(desc_ranks: [usize; 5]) -> u16 {
     let mut asc = desc_ranks;
     asc.reverse();

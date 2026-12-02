@@ -9,25 +9,25 @@ fn cards<const N: usize>(text: [&str; N]) -> [Card; N] {
 }
 
 struct EngineCard {
-    canonical_id: u8,
+    card_id: u8,
     _engine_metadata: String,
 }
 
 impl CardId for EngineCard {
     fn id(&self) -> u8 {
-        self.canonical_id
+        self.card_id
     }
 }
 
 struct CountingCard {
-    canonical_id: u8,
+    card_id: u8,
     calls: Rc<Cell<usize>>,
 }
 
 impl CardId for CountingCard {
     fn id(&self) -> u8 {
         self.calls.set(self.calls.get() + 1);
-        self.canonical_id
+        self.card_id
     }
 }
 
@@ -35,9 +35,9 @@ impl CardId for CountingCard {
 fn all_supported_input_representations_return_identical_ranks() {
     let hand = cards(["Ac", "Ad", "Kh", "9s", "7c", "4d", "2h"]);
     let ids = hand.map(Card::id);
-    let external = ids.map(|canonical_id| EngineCard {
-        canonical_id,
-        _engine_metadata: format!("engine-card-{canonical_id}"),
+    let external = ids.map(|card_id| EngineCard {
+        card_id,
+        _engine_metadata: format!("engine-card-{card_id}"),
     });
 
     let expected = evaluate_7(hand);
@@ -49,24 +49,24 @@ fn all_supported_input_representations_return_identical_ranks() {
 #[test]
 fn custom_accessors_are_called_once_per_supplied_card() {
     let calls = Rc::new(Cell::new(0));
-    let hand = [38, 37, 36, 35, 34, 0, 14].map(|canonical_id| CountingCard {
-        canonical_id,
+    let hand = [38, 37, 36, 35, 34, 0, 14].map(|card_id| CountingCard {
+        card_id,
         calls: Rc::clone(&calls),
     });
     assert_eq!(evaluate_7(hand).category(), HandCategory::StraightFlush);
     assert_eq!(calls.get(), 7);
 
     calls.set(0);
-    let board = [38, 37, 36, 0, 14].map(|canonical_id| CountingCard {
-        canonical_id,
+    let board = [38, 37, 36, 0, 14].map(|card_id| CountingCard {
+        card_id,
         calls: Rc::clone(&calls),
     });
     let prepared = PreparedBoard::new(board);
     assert_eq!(calls.get(), 5);
 
     calls.set(0);
-    let holes = [35, 34].map(|canonical_id| CountingCard {
-        canonical_id,
+    let holes = [35, 34].map(|card_id| CountingCard {
+        card_id,
         calls: Rc::clone(&calls),
     });
     assert_eq!(
@@ -82,11 +82,11 @@ fn prepared_board_supports_mixed_types_reuse_and_ties() {
     let prepared = PreparedBoard::new(board);
     let straight_flush = prepared.evaluate([
         EngineCard {
-            canonical_id: 35,
+            card_id: 35,
             _engine_metadata: String::from("Jh"),
         },
         EngineCard {
-            canonical_id: 34,
+            card_id: 34,
             _engine_metadata: String::from("Th"),
         },
     ]);

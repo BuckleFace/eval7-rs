@@ -7,10 +7,12 @@ use crate::{CardId, HandRank};
 ///
 /// Uses the same evaluator and rank ordering as [`crate::evaluate_7`]. The board
 /// is aggregated once and the input card type is not retained, so hole cards
-/// may use a different [`CardId`] implementation.
+/// may use a different [`CardId`] implementation. Board and hole-card order do
+/// not affect the result.
 ///
 /// The immutable object requires no heap allocation or shared initialization;
-/// all indexing support and rank tables are embedded in the library.
+/// all indexing support and rank tables are embedded in the library. It can be
+/// copied or shared for repeated evaluation without mutation.
 ///
 /// # Examples
 ///
@@ -38,7 +40,8 @@ impl PreparedBoard {
     /// Each [`CardId`] accessor is called exactly once. IDs must be in `0..=51`
     /// and pairwise distinct. Debug builds assert those preconditions; release
     /// builds perform no explicit validation. Invalid input may panic or make
-    /// later evaluations meaningless, but cannot cause undefined behavior.
+    /// later evaluations meaningless, but cannot cause undefined behavior. An
+    /// in-range value using a different deck encoding cannot be detected.
     #[inline]
     pub fn new<C: CardId>(board: [C; 5]) -> Self {
         #[cfg(debug_assertions)]
@@ -60,13 +63,14 @@ impl PreparedBoard {
     /// Evaluates two hole cards against this board without changing it.
     ///
     /// Returns the rank of the best five-card hand among all seven cards. Neither
-    /// hole card is required to be used.
+    /// hole card is required to be used, and hole-card order is immaterial.
     ///
     /// Each [`CardId`] accessor is called exactly once. Both IDs must be in
     /// `0..=51`, distinct from each other, and absent from the prepared board.
     /// Debug builds assert those preconditions; release builds perform no
     /// explicit validation. Invalid input may panic or return a meaningless
-    /// rank, but cannot cause undefined behavior.
+    /// rank, but cannot cause undefined behavior. An in-range value using a
+    /// different deck encoding cannot be detected.
     #[inline]
     pub fn evaluate<C: CardId>(&self, holes: [C; 2]) -> HandRank {
         #[cfg(debug_assertions)]
