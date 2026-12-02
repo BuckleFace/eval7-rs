@@ -1,6 +1,6 @@
 use crate::direct::evaluate_7_direct;
 use crate::reference::reference_eval_7;
-use crate::{Card, Evaluator, HandCategory, PreparedBoard, evaluate_7, evaluate_7_unchecked};
+use crate::{Card, HandCategory, PreparedBoard, evaluate_7, evaluate_7_unchecked};
 
 fn cards(text: [&str; 7]) -> [Card; 7] {
     text.map(|card| card.parse().expect("test card should be valid"))
@@ -88,7 +88,6 @@ fn category_and_pair_ordering_is_preserved() {
 
 #[test]
 fn embedded_table_matches_original_direct_algorithm_on_representative_hands() {
-    let evaluator = Evaluator::new();
     let hands = [
         ["Ac", "Ad", "Kh", "9s", "7c", "4d", "2h"],
         ["Ac", "Kd", "Qh", "Js", "Tc", "4d", "2h"],
@@ -98,29 +97,20 @@ fn embedded_table_matches_original_direct_algorithm_on_representative_hands() {
     ];
 
     for hand in hands.map(cards) {
-        assert_eq!(evaluator.evaluate_7(hand).unwrap(), evaluate_7_direct(hand));
-        assert_eq!(
-            evaluator.evaluate_7(hand).unwrap(),
-            reference_eval_7(hand).rank
-        );
+        assert_eq!(evaluate_7(hand).unwrap(), evaluate_7_direct(hand));
+        assert_eq!(evaluate_7(hand).unwrap(), reference_eval_7(hand).rank);
     }
 }
 
 #[test]
-fn free_functions_and_evaluator_methods_are_identical() {
-    let evaluator = Evaluator::new();
+fn checked_and_unchecked_free_functions_are_identical() {
     let hand = cards(["Ac", "Ad", "Kh", "9s", "7c", "4d", "2h"]);
-    assert_eq!(evaluate_7(hand), evaluator.evaluate_7(hand));
-    assert_eq!(
-        evaluate_7_unchecked(hand),
-        evaluator.evaluate_7_unchecked(hand)
-    );
+    assert_eq!(evaluate_7(hand).unwrap(), evaluate_7_unchecked(hand));
 }
 
 #[test]
 fn deterministic_sample_matches_original_direct_and_reference_evaluators() {
     const SAMPLE_COUNT: usize = 50_000;
-    let evaluator = Evaluator::new();
     let mut seed = 0xc0ffee1234abcdefu64;
 
     for sample in 0..SAMPLE_COUNT {
@@ -132,10 +122,10 @@ fn deterministic_sample_matches_original_direct_and_reference_evaluators() {
             deck.swap(i, j);
         }
         let hand: [Card; 7] = deck[..7].try_into().unwrap();
-        let embedded = evaluator.evaluate_7(hand).unwrap();
+        let embedded = evaluate_7(hand).unwrap();
         let prepared = PreparedBoard::new(hand[..5].try_into().unwrap()).unwrap();
         assert_eq!(prepared.evaluate([hand[5], hand[6]]).unwrap(), embedded);
-        let unchecked = evaluator.evaluate_7_unchecked(hand);
+        let unchecked = evaluate_7_unchecked(hand);
         let direct = evaluate_7_direct(hand);
         let reference = reference_eval_7(hand);
         assert_eq!(
@@ -191,7 +181,6 @@ fn every_flush_mask_matches_oracles() {
 fn exhaustive_all_seven_card_hands_match_direct_evaluator() {
     const EXPECTED_HANDS: u64 = 133_784_560;
 
-    let evaluator = Evaluator::new();
     let deck: [Card; 52] =
         std::array::from_fn(|id| Card::new(id as u8).expect("deck id should be valid"));
     let mut evaluated = 0u64;
@@ -209,12 +198,11 @@ fn exhaustive_all_seven_card_hands_match_direct_evaluator() {
                                 let hand = [
                                     deck[a], deck[b], deck[c], deck[d], deck[e], deck[f], deck[g],
                                 ];
-                                let embedded = evaluator
-                                    .evaluate_7(hand)
-                                    .expect("enumerated cards are distinct");
+                                let embedded =
+                                    evaluate_7(hand).expect("enumerated cards are distinct");
                                 let direct = evaluate_7_direct(hand);
                                 assert_eq!(embedded, direct, "mismatch for {hand:?}");
-                                assert_eq!(evaluator.evaluate_7_unchecked(hand), direct);
+                                assert_eq!(evaluate_7_unchecked(hand), direct);
                                 let prepared = PreparedBoard::new([
                                     deck[a], deck[b], deck[c], deck[d], deck[e],
                                 ])

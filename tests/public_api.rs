@@ -1,8 +1,7 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use eval7_rs::{
-    Card, CardError, EvaluationError, Evaluator, HandCategory, PreparedBoard, evaluate_7,
-    evaluate_7_unchecked,
+    Card, CardError, EvaluationError, HandCategory, PreparedBoard, evaluate_7, evaluate_7_unchecked,
 };
 
 fn cards<const N: usize>(text: [&str; N]) -> [Card; N] {
@@ -113,9 +112,7 @@ fn prepared_board_handles_suit_permutations_and_board_partitions() {
 #[test]
 fn public_api_evaluates_and_compares_hands() {
     let pair = evaluate_7(cards(["Ac", "Ad", "Kh", "9s", "7c", "4d", "2h"])).unwrap();
-    let flush = Evaluator::new()
-        .evaluate_7(cards(["Ac", "Jc", "9c", "7c", "4c", "Kd", "2h"]))
-        .unwrap();
+    let flush = evaluate_7(cards(["Ac", "Jc", "9c", "7c", "4c", "Kd", "2h"])).unwrap();
 
     assert_eq!(pair.category(), HandCategory::Pair);
     assert_eq!(flush.category(), HandCategory::Flush);
@@ -139,12 +136,9 @@ fn public_api_rejects_duplicate_cards() {
 
 #[test]
 fn unchecked_public_api_matches_checked_api() {
-    let evaluator = Evaluator::new();
     let hand = cards(["Ac", "Ad", "Kh", "9s", "7c", "4d", "2h"]);
     let expected = evaluate_7(hand).unwrap();
     assert_eq!(evaluate_7_unchecked(hand), expected);
-    assert_eq!(evaluator.evaluate_7(hand).unwrap(), expected);
-    assert_eq!(evaluator.evaluate_7_unchecked(hand), expected);
 }
 
 #[test]

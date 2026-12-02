@@ -38,6 +38,6 @@ mod tables;
 mod tests;
 
 pub use card::{Card, CardError};
-pub use evaluator::{EvaluationError, Evaluator, evaluate_7, evaluate_7_unchecked};
+pub use evaluator::{EvaluationError, evaluate_7, evaluate_7_unchecked};
 pub use prepared::PreparedBoard;
 pub use rank::{HandCategory, HandRank};

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Remove the stateless `Evaluator` wrapper. Use the existing `evaluate_7` and
+  `evaluate_7_unchecked` free functions directly; their signatures, validation
+  behaviour and rank results are unchanged.
+
 ## 0.2.0 — 2026-10-17
 
 - Replace the suit-canonical V1 backend with compact rank-count and flush
