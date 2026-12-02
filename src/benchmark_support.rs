@@ -1,6 +1,6 @@
 //! Diagnostic hooks for repository benchmarks; not the ordinary evaluation path.
-//! Legacy canonical-key helpers remain for compatibility. Their index values
-//! now address the compact payload, not the retired V1 canonical table.
+//! Suit-normalized key helpers expose intermediate benchmark stages whose index
+//! values address the compact payload.
 
 use crate::canonical::{
     canonical_key_7_by_suit_masks, canonical_key_from_sorted_suit_masks, sort_suit_masks,
@@ -14,38 +14,38 @@ use crate::{Card, HandRank};
 pub const EMBEDDED_TABLE_BYTES: usize = 64 + ENTRY_COUNT * 2;
 /// The compact backend has no heap-allocated formula indexer.
 pub const FORMULA_INDEXER_HEAP_BYTES: usize = 0;
-/// Inline bytes of the legacy-named, stateless benchmark handle.
+/// Inline bytes of the stateless benchmark handle.
 pub const FORMULA_INDEXER_INLINE_BYTES: usize = size_of::<FreshFormulaIndexer>();
 /// Number of directly addressable rank slots, including unused flush masks.
 pub const EMBEDDED_TABLE_ENTRIES: usize = ENTRY_COUNT;
 
-/// Builds four original 13-bit suit masks for diagnostic compatibility.
+/// Builds four 13-bit suit masks for diagnostic benchmarks.
 #[inline]
 pub fn suit_masks(cards: [Card; 7]) -> [u16; 4] {
     suit_masks_7(cards)
 }
 
-/// Sorts suit masks for the legacy canonical-key diagnostic helpers.
+/// Sorts suit masks to produce a suit-independent diagnostic representation.
 #[inline]
 pub fn sorted_suit_masks(masks: [u16; 4]) -> [u16; 4] {
     sort_suit_masks(masks)
 }
 
-/// Packs already-sorted suit masks into the legacy canonical representation.
+/// Packs already-sorted suit masks into a suit-normalized diagnostic key.
 #[inline]
 pub fn canonical_key_from_sorted_masks(masks: [u16; 4]) -> u64 {
     canonical_key_from_sorted_suit_masks(masks)
 }
 
-/// Constructs a legacy suit-independent diagnostic key for seven distinct cards.
+/// Constructs a suit-independent diagnostic key for seven distinct cards.
 #[inline]
 pub fn canonical_key(cards: [Card; 7]) -> u64 {
     canonical_key_7_by_suit_masks(cards)
 }
 
-/// Maps a valid seven-card canonical key to the compact payload's rank slot.
-/// This compatibility helper includes reconstructing and aggregating a
-/// suit-equivalent hand; it is not a standalone production index-stage timing.
+/// Maps a valid seven-card suit-normalized key to a compact payload rank slot.
+/// This diagnostic includes reconstructing and aggregating a suit-equivalent
+/// hand; it is not a standalone production index-stage timing.
 #[inline]
 pub fn formula_index(canonical_key: u64) -> usize {
     let mut state = HandState::empty();
@@ -66,14 +66,14 @@ pub fn embedded_rank_at(index: usize) -> HandRank {
     rank_at(index)
 }
 
-/// Legacy-named initialization benchmark handle. Construction now allocates
-/// nothing: the compact evaluator's indexing data is entirely static.
+/// Stateless initialization benchmark handle. Construction allocates nothing;
+/// the evaluator's indexing data is entirely static.
 pub struct FreshFormulaIndexer {
     _private: (),
 }
 
 impl FreshFormulaIndexer {
-    /// Creates a stateless compatibility handle without initializing tables.
+    /// Creates a stateless handle without initializing tables.
     pub fn new() -> Self {
         Self { _private: () }
     }

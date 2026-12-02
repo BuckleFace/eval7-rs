@@ -1,19 +1,39 @@
 use std::fmt;
 use std::str::FromStr;
 
-/// Supplies the canonical ID of a standard 52-card deck card.
+/// Supplies the suit-major ID of a standard 52-card deck card.
 ///
 /// IDs use suit-major ordering: clubs `0..=12`, diamonds `13..=25`, hearts
 /// `26..=38`, and spades `39..=51`, with ranks from deuce through ace within
-/// each suit. Implementors may use any internal representation; evaluation
-/// only observes the value returned by [`CardId::id`].
+/// each suit. Equivalently, `id = suit * 13 + (rank - 2)`, where suits are
+/// clubs through spades in `0..=3` and ranks are in `2..=14`.
 ///
-/// Evaluation callers must ensure every returned ID is in `0..=51`, is stable
-/// for the duration of a call, and satisfies the distinctness requirements of
-/// the evaluation function being used. These requirements are debug-asserted
-/// but are caller-owned preconditions in release builds.
+/// Implementors may use any internal representation; this trait requires no
+/// particular layout, allocation, [`Copy`] or [`Clone`] implementation.
+/// Evaluation calls [`CardId::id`] exactly once per supplied card.
+///
+/// Callers must ensure every returned ID is in `0..=51` and satisfies the
+/// distinctness requirements of the evaluation function being used. These
+/// requirements are debug-asserted but are caller-owned preconditions in
+/// release builds.
+///
+/// # Examples
+///
+/// ```
+/// use eval7_rs::{CardId, evaluate_7};
+///
+/// struct EngineCard { card_id: u8, _engine_flags: u32 }
+/// impl CardId for EngineCard {
+///     fn id(&self) -> u8 { self.card_id }
+/// }
+///
+/// let cards = [51_u8, 50, 49, 48, 47, 13, 1]
+///     .map(|id| EngineCard { card_id: id, _engine_flags: 0 });
+/// let rank = evaluate_7(cards);
+/// assert_eq!(rank, evaluate_7([51_u8, 50, 49, 48, 47, 13, 1]));
+/// ```
 pub trait CardId {
-    /// Returns this card's canonical suit-major ID in `0..=51`.
+    /// Returns this card's suit-major ID in `0..=51`.
     fn id(&self) -> u8;
 }
 
@@ -47,12 +67,13 @@ impl std::error::Error for CardError {}
 /// A validated card from a standard 52-card deck.
 ///
 /// IDs are suit-major: clubs, diamonds, hearts, spades, with ranks deuce
-/// through ace within each suit.
+/// through ace within each suit. Construction validates the ID, rank or suit;
+/// evaluation still requires cards to be distinct.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Card(u8);
 
 impl Card {
-    /// Creates a card from its canonical ID in `0..=51`.
+    /// Creates a card from its suit-major ID in `0..=51`.
     ///
     /// Returns [`CardError::InvalidId`] for any larger value.
     pub const fn new(id: u8) -> Result<Self, CardError> {
@@ -78,7 +99,7 @@ impl Card {
         Ok(Self(suit * 13 + rank - 2))
     }
 
-    /// Returns the canonical card ID.
+    /// Returns the suit-major card ID.
     pub const fn id(self) -> u8 {
         self.0
     }

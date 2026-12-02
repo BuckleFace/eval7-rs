@@ -1,13 +1,13 @@
 use eval7_rs::{Card, CardId, HandCategory, PreparedBoard, evaluate_7};
 
 struct EngineCard {
-    canonical_id: u8,
+    card_id: u8,
     _engine_flags: u32,
 }
 
 impl CardId for EngineCard {
     fn id(&self) -> u8 {
-        self.canonical_id
+        self.card_id
     }
 }
 
@@ -20,12 +20,10 @@ fn main() {
     let straight_flush_rank = evaluate_7(straight_flush);
     let pair_rank = evaluate_7(pair);
     let raw_rank = evaluate_7([51_u8, 50, 49, 48, 47, 13, 1]);
-    let engine_rank = evaluate_7(
-        [51_u8, 50, 49, 48, 47, 13, 1].map(|canonical_id| EngineCard {
-            canonical_id,
-            _engine_flags: 0,
-        }),
-    );
+    let engine_rank = evaluate_7([51_u8, 50, 49, 48, 47, 13, 1].map(|card_id| EngineCard {
+        card_id,
+        _engine_flags: 0,
+    }));
 
     let board = PreparedBoard::new([38_u8, 37, 36, 0, 14]);
     let prepared_rank = board.evaluate([35_u8, 34]);

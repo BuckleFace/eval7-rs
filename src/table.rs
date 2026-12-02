@@ -2,7 +2,7 @@ use crate::HandRank;
 use crate::index::{FLUSH_ENTRIES, NON_FLUSH_ENTRIES};
 
 // The payload starts with dense rank-count entries, followed by direct 13-bit
-// flush-mask slots. Both contain the unchanged v1 HandRank encoding.
+// flush-mask slots. Both contain the unchanged HandRank encoding.
 pub(crate) const ENTRY_COUNT: usize = NON_FLUSH_ENTRIES + FLUSH_ENTRIES;
 const HEADER_BYTES: usize = 64;
 const PAYLOAD_BYTES: usize = ENTRY_COUNT * 2;

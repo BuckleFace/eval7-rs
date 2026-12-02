@@ -1,3 +1,10 @@
+//! Criterion benchmarks for the public ordinary and prepared-board APIs.
+//!
+//! The repeated, distributed, fixed-board and prepared-board groups perform one
+//! evaluation per measured iteration. The sequential-batch group measures one
+//! complete pass over 4,096 hands; Criterion calculates element throughput from
+//! that measured batch time. All generated fixtures are deterministic.
+
 use std::hint::black_box;
 use std::time::Duration;
 

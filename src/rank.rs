@@ -26,7 +26,9 @@ pub enum HandCategory {
 ///
 /// Larger values represent stronger hands. Equality means the best five-card
 /// poker hands tie exactly. The transparent `u16` representation contains the
-/// stable v1 packed rank returned by [`HandRank::raw`].
+/// stable packed rank returned by [`HandRank::raw`]: its high four bits hold
+/// the [`HandCategory`] discriminant and its low twelve bits hold the
+/// category-local ordering payload.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(transparent)]
 pub struct HandRank(u16);
@@ -45,11 +47,10 @@ pub(crate) const CAT_QUADS: u16 = HandCategory::Quads as u16;
 pub(crate) const CAT_STRAIGHT_FLUSH: u16 = HandCategory::StraightFlush as u16;
 
 impl HandRank {
-    /// Returns the stable v1 packed rank value.
+    /// Returns the stable packed rank value.
     ///
     /// The high four bits encode the [`HandCategory`] discriminant; the low
-    /// twelve bits contain the category-local ordering payload. This encoding
-    /// is the stable v1 encoding.
+    /// twelve bits contain the category-local ordering payload.
     pub const fn raw(self) -> u16 {
         self.0
     }
