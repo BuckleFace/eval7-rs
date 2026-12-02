@@ -1,6 +1,22 @@
 use std::fmt;
 use std::str::FromStr;
 
+/// Supplies the canonical ID of a standard 52-card deck card.
+///
+/// IDs use suit-major ordering: clubs `0..=12`, diamonds `13..=25`, hearts
+/// `26..=38`, and spades `39..=51`, with ranks from deuce through ace within
+/// each suit. Implementors may use any internal representation; evaluation
+/// only observes the value returned by [`CardId::id`].
+///
+/// Evaluation callers must ensure every returned ID is in `0..=51`, is stable
+/// for the duration of a call, and satisfies the distinctness requirements of
+/// the evaluation function being used. These requirements are debug-asserted
+/// but are caller-owned preconditions in release builds.
+pub trait CardId {
+    /// Returns this card's canonical suit-major ID in `0..=51`.
+    fn id(&self) -> u8;
+}
+
 /// An error returned when constructing or parsing a card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CardError {
@@ -116,6 +132,20 @@ impl Card {
             _ => return Err(CardError::InvalidSuit),
         };
         Self::from_rank_suit(rank, suit)
+    }
+}
+
+impl CardId for Card {
+    #[inline]
+    fn id(&self) -> u8 {
+        self.0
+    }
+}
+
+impl CardId for u8 {
+    #[inline]
+    fn id(&self) -> u8 {
+        *self
     }
 }
 

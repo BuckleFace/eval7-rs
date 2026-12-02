@@ -1,6 +1,6 @@
 use crate::direct::evaluate_7_direct;
 use crate::reference::reference_eval_7;
-use crate::{Card, HandCategory, PreparedBoard, evaluate_7, evaluate_7_unchecked};
+use crate::{Card, HandCategory, PreparedBoard, evaluate_7};
 
 fn cards(text: [&str; 7]) -> [Card; 7] {
     text.map(|card| card.parse().expect("test card should be valid"))
@@ -49,13 +49,10 @@ fn detects_every_hand_category() {
 
     for (text, expected) in cases {
         let hand = cards(text);
-        let checked = evaluate_7(hand).unwrap();
-        let unchecked = evaluate_7_unchecked(hand);
-        assert_eq!(checked.category(), expected, "cards: {text:?}");
-        assert_eq!(unchecked.category(), expected, "cards: {text:?}");
-        assert_eq!(checked, unchecked, "cards: {text:?}");
-        let prepared = PreparedBoard::new(hand[..5].try_into().unwrap()).unwrap();
-        assert_eq!(prepared.evaluate([hand[5], hand[6]]).unwrap(), checked);
+        let rank = evaluate_7(hand);
+        assert_eq!(rank.category(), expected, "cards: {text:?}");
+        let prepared = PreparedBoard::new(hand[..5].try_into().unwrap());
+        assert_eq!(prepared.evaluate([hand[5], hand[6]]), rank);
     }
 }
 
@@ -72,17 +69,15 @@ fn category_and_pair_ordering_is_preserved() {
         ["Ac", "Ad", "Ah", "As", "Kc", "4d", "2h"],
         ["Ac", "Kc", "Qc", "Jc", "Tc", "4d", "2h"],
     ];
-    let ranks = category_hands.map(|hand| evaluate_7(cards(hand)).unwrap());
+    let ranks = category_hands.map(|hand| evaluate_7(cards(hand)));
     assert!(ranks.windows(2).all(|pair| pair[0] < pair[1]));
 
-    let kings = evaluate_7(cards(["Kc", "Kd", "Ah", "Qs", "9c", "4d", "2h"])).unwrap();
-    let aces = evaluate_7(cards(["Ac", "Ad", "Kh", "Qs", "9c", "4d", "2h"])).unwrap();
+    let kings = evaluate_7(cards(["Kc", "Kd", "Ah", "Qs", "9c", "4d", "2h"]));
+    let aces = evaluate_7(cards(["Ac", "Ad", "Kh", "Qs", "9c", "4d", "2h"]));
     assert!(aces > kings);
 
-    let same_pair_lower_kicker =
-        evaluate_7(cards(["Ac", "Ad", "Kh", "Js", "8c", "4d", "2h"])).unwrap();
-    let same_pair_higher_kicker =
-        evaluate_7(cards(["Ac", "Ad", "Kh", "Qs", "8c", "4d", "2h"])).unwrap();
+    let same_pair_lower_kicker = evaluate_7(cards(["Ac", "Ad", "Kh", "Js", "8c", "4d", "2h"]));
+    let same_pair_higher_kicker = evaluate_7(cards(["Ac", "Ad", "Kh", "Qs", "8c", "4d", "2h"]));
     assert!(same_pair_higher_kicker > same_pair_lower_kicker);
 }
 
@@ -97,15 +92,9 @@ fn embedded_table_matches_original_direct_algorithm_on_representative_hands() {
     ];
 
     for hand in hands.map(cards) {
-        assert_eq!(evaluate_7(hand).unwrap(), evaluate_7_direct(hand));
-        assert_eq!(evaluate_7(hand).unwrap(), reference_eval_7(hand).rank);
+        assert_eq!(evaluate_7(hand).raw(), evaluate_7_direct(hand).raw());
+        assert_eq!(evaluate_7(hand).raw(), reference_eval_7(hand).rank.raw());
     }
-}
-
-#[test]
-fn checked_and_unchecked_free_functions_are_identical() {
-    let hand = cards(["Ac", "Ad", "Kh", "9s", "7c", "4d", "2h"]);
-    assert_eq!(evaluate_7(hand).unwrap(), evaluate_7_unchecked(hand));
 }
 
 #[test]
@@ -122,19 +111,14 @@ fn deterministic_sample_matches_original_direct_and_reference_evaluators() {
             deck.swap(i, j);
         }
         let hand: [Card; 7] = deck[..7].try_into().unwrap();
-        let embedded = evaluate_7(hand).unwrap();
-        let prepared = PreparedBoard::new(hand[..5].try_into().unwrap()).unwrap();
-        assert_eq!(prepared.evaluate([hand[5], hand[6]]).unwrap(), embedded);
-        let unchecked = evaluate_7_unchecked(hand);
+        let embedded = evaluate_7(hand);
+        let prepared = PreparedBoard::new(hand[..5].try_into().unwrap());
+        assert_eq!(prepared.evaluate([hand[5], hand[6]]), embedded);
         let direct = evaluate_7_direct(hand);
         let reference = reference_eval_7(hand);
         assert_eq!(
             embedded, direct,
             "embedded/direct mismatch at sample {sample}"
-        );
-        assert_eq!(
-            embedded, unchecked,
-            "checked/unchecked mismatch at sample {sample}"
         );
         assert_eq!(
             direct, reference.rank,
@@ -167,8 +151,7 @@ fn every_flush_mask_matches_oracles() {
         for offset in 0..4 {
             let rotated = hand
                 .map(|card| Card::from_rank_suit(card.rank(), (card.suit() + offset) % 4).unwrap());
-            assert_eq!(evaluate_7(rotated).unwrap(), expected);
-            assert_eq!(evaluate_7_unchecked(rotated), expected);
+            assert_eq!(evaluate_7(rotated), expected);
             assert_eq!(evaluate_7_direct(rotated), expected);
         }
         visited += 1;
@@ -198,16 +181,16 @@ fn exhaustive_all_seven_card_hands_match_direct_evaluator() {
                                 let hand = [
                                     deck[a], deck[b], deck[c], deck[d], deck[e], deck[f], deck[g],
                                 ];
-                                let embedded =
-                                    evaluate_7(hand).expect("enumerated cards are distinct");
+                                let embedded = evaluate_7(hand);
                                 let direct = evaluate_7_direct(hand);
-                                assert_eq!(embedded, direct, "mismatch for {hand:?}");
-                                assert_eq!(evaluate_7_unchecked(hand), direct);
+                                assert_eq!(embedded.raw(), direct.raw(), "mismatch for {hand:?}");
                                 let prepared = PreparedBoard::new([
                                     deck[a], deck[b], deck[c], deck[d], deck[e],
-                                ])
-                                .unwrap();
-                                assert_eq!(prepared.evaluate([deck[f], deck[g]]).unwrap(), direct);
+                                ]);
+                                assert_eq!(
+                                    prepared.evaluate([deck[f], deck[g]]).raw(),
+                                    direct.raw()
+                                );
                                 checksum += u64::from(embedded.raw());
                                 categories[(embedded.raw() >> 12) as usize] += 1;
                                 evaluated += 1;

@@ -3,8 +3,18 @@
 ## Unreleased
 
 - Remove the stateless `Evaluator` wrapper. Use the existing `evaluate_7` and
-  `evaluate_7_unchecked` free functions directly; their signatures, validation
-  behaviour and rank results are unchanged.
+  `PreparedBoard` entry points directly.
+- Add the `CardId` trait and accept generic card inputs in `evaluate_7`,
+  `PreparedBoard::new` and `PreparedBoard::evaluate`. The library `Card`, raw
+  `u8` IDs and downstream card types all use the same static-dispatch API.
+- Replace checked `Result` returns and `evaluate_7_unchecked` with one caller-
+  validated contract returning `HandRank` directly. IDs and distinctness are
+  asserted in debug builds; release builds perform no explicit validation.
+- Remove `EvaluationError`. Migration requires removing `unwrap`/`?` from
+  evaluation calls, replacing `evaluate_7_unchecked` with `evaluate_7`, and
+  implementing `CardId` when evaluating an existing engine's card type.
+- Preserve the hybrid algorithm, safe Rust implementation and exact v1 packed
+  `HandRank` values. `HandRank` now explicitly uses `#[repr(transparent)]`.
 
 ## 0.2.0 — 2026-10-17
 

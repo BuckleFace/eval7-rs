@@ -1,28 +1,12 @@
-use std::fmt;
-
 use crate::hybrid::HandState;
-use crate::{Card, HandRank};
-
-/// An error returned when evaluation input contains a repeated card.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum EvaluationError {
-    /// A card repeats within the input or overlaps a prepared board.
-    DuplicateCard(Card),
-}
-
-impl fmt::Display for EvaluationError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::DuplicateCard(card) => write!(f, "duplicate card {card}"),
-        }
-    }
-}
-
-impl std::error::Error for EvaluationError {}
+use crate::{CardId, HandRank};
 
 /// Returns the rank of the best five-card hand among seven distinct cards.
 ///
-/// Returns [`EvaluationError::DuplicateCard`] if a card occurs more than once.
+/// Each [`CardId`] accessor is called exactly once. The returned IDs must be in
+/// `0..=51` and pairwise distinct. Debug builds assert those preconditions;
+/// release builds perform no explicit validation. Invalid input may panic or
+/// return a meaningless rank, but cannot cause undefined behavior.
 ///
 /// # Examples
 ///
@@ -31,71 +15,53 @@ impl std::error::Error for EvaluationError {}
 ///
 /// let cards = ["Ah", "Kh", "Qh", "Jh", "Th", "2c", "3d"]
 ///     .map(|text| text.parse::<Card>().unwrap());
-/// let rank = evaluate_7(cards).unwrap();
+/// let rank = evaluate_7(cards);
 ///
 /// assert_eq!(rank.category(), HandCategory::StraightFlush);
 /// ```
-#[inline]
-pub fn evaluate_7(cards: [Card; 7]) -> Result<HandRank, EvaluationError> {
-    validate_distinct(cards)?;
-    Ok(evaluate_7_unchecked(cards))
-}
-
-/// Evaluates seven cards without checking that they are distinct.
 ///
-/// The caller is responsible for supplying a valid seven-card combination.
-/// Duplicate cards may produce a meaningless result or panic, but cannot cause
-/// undefined behavior. This safe function skips application-level validation;
-/// it does not perform any unchecked memory access.
-///
-/// # Examples
+/// Raw canonical IDs and downstream card types use the same entry point:
 ///
 /// ```
-/// use eval7_rs::{Card, HandCategory, evaluate_7_unchecked};
+/// use eval7_rs::{CardId, evaluate_7};
 ///
-/// // This input has already been established to contain seven distinct cards.
-/// let cards = ["As", "Ad", "Ac", "Ah", "Kd", "Qc", "2s"]
-///     .map(|text| text.parse::<Card>().unwrap());
-/// let rank = evaluate_7_unchecked(cards);
+/// struct EngineCard { canonical_id: u8, _engine_flags: u32 }
+/// impl CardId for EngineCard {
+///     fn id(&self) -> u8 { self.canonical_id }
+/// }
 ///
-/// assert_eq!(rank.category(), HandCategory::Quads);
+/// let ids = [51_u8, 50, 49, 48, 47, 13, 1];
+/// let cards = ids.map(|canonical_id| EngineCard { canonical_id, _engine_flags: 0 });
+/// assert_eq!(evaluate_7(ids), evaluate_7(cards));
 /// ```
-#[inline]
-pub fn evaluate_7_unchecked(cards: [Card; 7]) -> HandRank {
-    HandState::from_cards(cards).rank()
-}
-
-#[inline]
-pub(crate) fn validate_distinct(cards: [Card; 7]) -> Result<(), EvaluationError> {
-    let mut seen = 0u64;
-    for card in cards {
-        let bit = 1u64 << card.id();
-        if seen & bit != 0 {
-            return Err(EvaluationError::DuplicateCard(card));
-        }
-        seen |= bit;
+#[inline(always)]
+pub fn evaluate_7<C: CardId>(cards: [C; 7]) -> HandRank {
+    #[cfg(debug_assertions)]
+    {
+        let ids = extract_ids(cards);
+        debug_assert_distinct(&ids);
+        HandState::from_ids(ids).rank()
     }
-    Ok(())
+    #[cfg(not(debug_assertions))]
+    {
+        HandState::from_cards_7(cards).rank()
+    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#[cfg(debug_assertions)]
+#[inline]
+pub(crate) fn extract_ids<C: CardId, const N: usize>(cards: [C; N]) -> [u8; N] {
+    cards.map(|card| card.id())
+}
 
-    #[test]
-    fn duplicate_cards_are_rejected() {
-        let cards = [
-            Card::new(0).unwrap(),
-            Card::new(1).unwrap(),
-            Card::new(2).unwrap(),
-            Card::new(3).unwrap(),
-            Card::new(4).unwrap(),
-            Card::new(5).unwrap(),
-            Card::new(0).unwrap(),
-        ];
-        assert_eq!(
-            evaluate_7(cards),
-            Err(EvaluationError::DuplicateCard(Card::new(0).unwrap()))
-        );
+#[cfg(debug_assertions)]
+#[inline]
+pub(crate) fn debug_assert_distinct<const N: usize>(ids: &[u8; N]) {
+    let mut seen = 0u64;
+    for &id in ids {
+        debug_assert!(id < 52, "card ID must be in 0..=51, got {id}");
+        let bit = 1u64 << id;
+        debug_assert!(seen & bit == 0, "duplicate card ID {id}");
+        seen |= bit;
     }
 }

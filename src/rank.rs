@@ -25,8 +25,10 @@ pub enum HandCategory {
 /// A compact, directly comparable poker hand rank.
 ///
 /// Larger values represent stronger hands. Equality means the best five-card
-/// poker hands tie exactly.
+/// poker hands tie exactly. The transparent `u16` representation contains the
+/// stable v1 packed rank returned by [`HandRank::raw`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[repr(transparent)]
 pub struct HandRank(u16);
 
 pub(crate) const CATEGORY_SHIFT: u16 = 12;
@@ -47,7 +49,7 @@ impl HandRank {
     ///
     /// The high four bits encode the [`HandCategory`] discriminant; the low
     /// twelve bits contain the category-local ordering payload. This encoding
-    /// is unchanged in crate version 0.2.0.
+    /// is the stable v1 encoding.
     pub const fn raw(self) -> u16 {
         self.0
     }
